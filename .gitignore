@@ -1,0 +1,16 @@
+# Local settings and secrets: never commit these
+php/config.local.php
+.env
+.env.*
+*.pem
+*.key
+
+# Databases and logs made while testing
+*.sqlite
+*.log
+
+# Build output and editor files
+_site/
+node_modules/
+.DS_Store
+Thumbs.db

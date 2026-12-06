@@ -1,0 +1,40 @@
+/* Legal pages (terms, privacy). Layout, nav and footer come from home.css. */
+.legal {
+    flex: 1;
+    width: 100%;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 48px 24px 64px;
+    color: var(--ink);
+    line-height: 1.7;
+}
+
+.legal h2 {
+    font-size: 32px;
+    margin-bottom: 6px;
+}
+
+.legal-meta {
+    color: var(--muted);
+    font-size: 14px;
+    margin-bottom: 28px;
+}
+
+.legal h3 {
+    font-size: 20px;
+    margin: 32px 0 10px;
+}
+
+.legal p,
+.legal li {
+    font-size: 16px;
+    margin-bottom: 12px;
+}
+
+.legal ul {
+    padding-left: 22px;
+}
+
+.legal a {
+    color: var(--blue-800);
+}

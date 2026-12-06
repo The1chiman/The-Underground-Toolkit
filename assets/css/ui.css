@@ -1,0 +1,267 @@
+/* Shared interaction layer for every page.
+   Holds the motion tokens, size tokens and the interaction states (focus, press,
+   loading, error, success, current page) that all pages share.
+   Linked after each page's own stylesheet, so these rules win where they overlap. */
+
+:root {
+    /* Colour palette: the original slate blue, a little more saturated, with every text pairing at WCAG AA (4.5:1) or better */
+    --blue-950: #0F1C2F;   /* footer */
+    --blue-800: #1D3C5D;   /* deep accent: landing page, current page, "Try it" box, headings on light cards */
+    --blue-700: #2E5A8A;   /* page header band */
+    --blue-600: #3669A1;   /* navigation bar and buttons */
+    --blue-500: #3E76B1;   /* main content background */
+    --blue-400: #83B1E2;   /* light button hover */
+    --blue-300: #A0C6EE;   /* light button on the landing page */
+    --blue-200: #BDD5EF;   /* cards */
+    --blue-100: #DCEAF9;   /* light panels, text on dark backgrounds */
+    --blue-50:  #EDF5FD;   /* page background */
+    --accent:   #1E70B8;   /* progress bars */
+    --ink:      #1C2C40;   /* body text on light backgrounds */
+    --muted:    #3B5572;   /* secondary text on light backgrounds */
+    --link:     #1F4E84;   /* links and small labels on light backgrounds */
+
+    /* Motion: durations */
+    --dur-press: 90ms;   /* button press and release */
+    --dur-fast: 120ms;   /* colour changes on hover and focus */
+    --dur-base: 200ms;   /* shadows, success check */
+    --dur-slow: 280ms;   /* error shake; the longest UI motion on the site */
+
+    /* Motion: easing */
+    --ease-out: cubic-bezier(0.2, 0, 0, 1);      /* things responding or arriving */
+    --ease-in: cubic-bezier(0.4, 0, 1, 1);       /* things leaving */
+    --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1); /* movement within the screen */
+
+    /* Motion: shared transition for buttons, links and cards.
+       Only colour, shadow and transform change, so nothing triggers layout. */
+    --t-interactive:
+        background-color var(--dur-fast) var(--ease-out),
+        color var(--dur-fast) var(--ease-out),
+        border-color var(--dur-fast) var(--ease-out),
+        box-shadow var(--dur-base) var(--ease-out),
+        transform var(--dur-press) var(--ease-out);
+    --press-scale: 0.97;
+
+    /* Size */
+    --radius: 8px;       /* one corner radius for buttons, inputs and nav links */
+    --hit-min: 44px;     /* minimum clickable and tappable size */
+
+    /* State colours */
+    --focus-inner: #ffffff;
+    --focus-outer: var(--blue-950);
+    --error: #b42318;
+}
+
+/* ---------- Focus: visible ring on any background (white inner, dark outer) ---------- */
+a:focus-visible,
+button:focus-visible,
+input[type]:focus-visible,
+label:has(input:focus-visible) {
+    outline: 2px solid var(--focus-inner);
+    outline-offset: 0;
+    box-shadow: 0 0 0 4px var(--focus-outer);
+}
+
+/* ---------- Hit areas (44 x 44 minimum) ---------- */
+.logo,
+.top nav a,
+.footer-nav a,
+.footer-legal a,
+.hero-legal a,
+.continue-link,
+.signup-link,
+.forgot-link,
+.checkbox-label {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--hit-min);
+}
+
+.top nav a {
+    justify-content: center;
+}
+
+.footer-nav a,
+.footer-legal a,
+.hero-legal a,
+.signup-link {
+    justify-content: center;
+    min-width: var(--hit-min);
+    padding-left: 6px;
+    padding-right: 6px;
+}
+
+.checkbox-label {
+    gap: 8px;
+}
+
+.hamburger {
+    width: var(--hit-min);
+    height: var(--hit-min);
+    padding: 0;
+    line-height: 1;
+}
+
+.hamburger svg {
+    margin: 0 auto;
+}
+
+.btn,
+.btn-signin,
+.mark-done-btn,
+input[type="email"],
+input[type="password"],
+input[type="text"] {
+    min-height: var(--hit-min);
+}
+
+@media (max-width: 768px) {
+    .top nav a {
+        justify-content: flex-end;
+    }
+}
+
+/* ---------- Current page (navigation convention) ---------- */
+.top nav a[aria-current="page"] {
+    background-color: var(--blue-800);
+    color: #fff;
+}
+
+.footer-nav a[aria-current="page"] {
+    text-decoration: underline;
+}
+
+/* ---------- Press: a small squash on buttons, then back ---------- */
+.btn:active,
+.btn-signin:active:not(:disabled),
+.mark-done-btn:active:not(:disabled) {
+    transform: scale(var(--press-scale));
+}
+
+/* ---------- Loading and disabled ---------- */
+.btn-signin:disabled,
+.btn-signin[aria-busy="true"] {
+    opacity: 0.75;
+    cursor: progress;
+}
+
+/* ---------- Error: red field plus a short shake, with the message still in text ---------- */
+input:user-invalid,
+input[aria-invalid="true"] {
+    border-color: var(--error) !important;
+    box-shadow: 0 0 0 3px rgba(180, 35, 24, 0.15);
+}
+
+.is-shake {
+    animation: ui-shake var(--dur-slow) var(--ease-in-out);
+}
+
+@keyframes ui-shake {
+    0%   { transform: translateX(0); }
+    25%  { transform: translateX(-4px); }
+    50%  { transform: translateX(4px); }
+    75%  { transform: translateX(-2px); }
+    100% { transform: translateX(0); }
+}
+
+/* ---------- Success: the check settles in as the button turns to Done ---------- */
+.ui-check {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    margin-right: 6px;
+    vertical-align: -0.15em;
+    animation: ui-pop var(--dur-base) var(--ease-out);
+}
+
+@keyframes ui-pop {
+    0%   { transform: scale(0.6); opacity: 0; }
+    70%  { transform: scale(1.08); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
+}
+
+/* ---------- Reduced motion: no movement at all ---------- */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+    }
+
+    .btn:active,
+    .btn-signin:active,
+    .mark-done-btn:active {
+        transform: none;
+    }
+}
+
+/* ---------- Inline form messages (static sign-in and sign-up) ---------- */
+.form-message {
+    margin: 4px 0 8px;
+    padding: 10px 12px;
+    border-radius: var(--radius);
+    background: #fdecea;
+    color: var(--error);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.field-hint {
+    margin: -6px 0 8px;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+/* ---------- Palette details for the darker navigation bar ---------- */
+.top nav a,
+.top nav a:hover {
+    color: #fff;
+}
+
+.hamburger {
+    color: #fff;
+}
+
+.progress-fill {
+    background: var(--accent);
+}
+
+.mark-done-btn.is-done {
+    background: var(--blue-800);
+}
+
+/* ---------- PHP version: Logout is a small form (POST + CSRF token) styled like the other links ---------- */
+.nav-logout {
+    display: inline-flex;
+    margin: 0;
+}
+
+.nav-logout button {
+    min-height: var(--hit-min);
+    padding: 10px 20px;
+    border: none;
+    border-radius: var(--radius);
+    background-color: rgba(15, 35, 60, 0.28);
+    color: #fff;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: var(--t-interactive);
+}
+
+.nav-logout button:hover {
+    background-color: rgba(15, 35, 60, 0.5);
+}
+
+.footer-nav .nav-logout button {
+    min-width: var(--hit-min);
+    padding: 0 6px;
+    background: none;
+    color: var(--blue-100);
+    font-size: 14px;
+    font-weight: 400;
+}
+
+.footer-nav .nav-logout button:hover {
+    background: none;
+    text-decoration: underline;
+}
