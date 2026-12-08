@@ -3,9 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
     <title>The Underground IT Toolkit</title>
-    <meta name="theme-color" content="#3669A1" />
+    <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
     <meta name="description" content="Practical lessons for IT students on Git and GitHub, debugging, cloud tools and soft skills, with a progress tracker for each topic." />
     <link rel="icon" href="assets/icons/favicon.ico" sizes="32x32" />
     <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml" />
@@ -17,6 +18,7 @@
 </head>
 <body class="fade">
     <section class="hero">
+        <img class="hero-art" src="assets/images/hero-terminal.svg" alt="" width="960" height="540">
         <h1>The Underground IT Toolkit</h1>
         <h2>Practical lessons for IT students on Git and GitHub, debugging, cloud tools and soft skills.</h2>
         <a href="home.html" class="btn">Browse the topics</a>

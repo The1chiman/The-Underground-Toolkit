@@ -24,13 +24,19 @@ export class DashboardController extends Controller {
     view.onClear(() => this.clear(user));
   }
 
-  clear(user) {
+  async clear(user) {
     const message = user
-      ? 'Delete your account and all your progress from this browser? This cannot be undone.'
+      ? 'Delete your account and all your progress? This cannot be undone.'
       : 'Reset all progress saved in this browser? This cannot be undone.';
     if (!window.confirm(message)) return;
-    this.progress.reset();
-    if (user) this.accounts.deleteCurrent();
+    try {
+      await this.progress.erase();
+      const result = await this.accounts.deleteCurrent();
+      if (!result.ok) window.alert('Your progress was deleted, but the account was not. ' + result.error);
+    } catch (error) {
+      window.alert('Could not delete your data. Check your connection and try again.');
+      return;
+    }
     window.location.reload();
   }
 }

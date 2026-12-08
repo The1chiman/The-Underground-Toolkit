@@ -3,9 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
     <title>Terms of use | The Underground IT Toolkit</title>
-    <meta name="theme-color" content="#3669A1" />
+    <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
     <meta name="description" content="The terms for using The Underground IT Toolkit: what the site offers, accounts, acceptable use and lesson content." />
     <link rel="icon" href="assets/icons/favicon.ico" sizes="32x32" />
     <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml" />
@@ -39,7 +40,7 @@
       <p>The site has short lessons on IT topics such as GitHub, debugging, cloud tools and soft skills, grouped into eight topics of four parts each, with a progress tracker. The site has no paid features and does not take payments, so there are no refunds to cover.</p>
 
       <h3>Accounts</h3>
-      <p>Accounts are stored only in your browser on the device where you create them. We cannot see them, recover a forgotten password, or move them to another device. If you clear your browser data, your account and progress are deleted. Please don't reuse a password you use on other sites.</p>
+      <p>Accounts are handled by Google Firebase Authentication, so you can sign in on any device. You can delete your account and progress at any time from the Dashboard. Please use a password you don't use on other sites.</p>
 
       <h3>Acceptable use</h3>
       <p>Please don't use the site to send spam or harmful code, or try to interfere with the site or the service that hosts it.</p>

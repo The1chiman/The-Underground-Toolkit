@@ -4,7 +4,7 @@ Practical IT lessons for students: Git and GitHub, debugging, cloud deployment, 
 
 There are two versions of the site in this repository:
 
-- **Static site (live on GitHub Pages):** the `.html` pages in this folder. Accounts and progress are saved in the visitor's browser.
+- **Static site (live on GitHub Pages):** the `.html` pages in this folder. Accounts use Firebase Authentication and progress is saved in Cloud Firestore (guests keep progress in their browser). Setup is below.
 - **PHP + MySQL version:** everything in `php/`. Accounts and progress are saved in a database.
 
 ## Folders
@@ -36,3 +36,13 @@ How the code is organized (models, views, controllers and the class hierarchy) i
 The static site uses JavaScript modules, so open it through a local server rather than double-clicking the HTML files.
 
 The reports in `docs/` were written step by step. File paths in the older ones describe the layout at that time; ARCHITECTURE.md is current.
+
+## Firebase setup (static site)
+
+1. In the [Firebase console](https://console.firebase.google.com) create a project, add a **Web app**, and copy its config into `assets/js/firebase-config.js`. Until you do, the site runs without accounts.
+2. **Authentication → Sign-in method:** turn on **Email/Password**.
+3. **Firestore Database:** create a database, then paste `firestore.rules` into the **Rules** tab and publish.
+4. **Authentication → Settings → Authorized domains:** add your GitHub Pages domain (for example `the1chiman.github.io`).
+5. Pages load the Firebase library from `www.gstatic.com`, which each page's Content Security Policy already allows.
+
+The PHP + MySQL version does not use Firebase and has its own accounts.

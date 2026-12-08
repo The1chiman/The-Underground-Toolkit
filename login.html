@@ -3,9 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <title>Login | The Underground IT Toolkit</title>
-  <meta name="theme-color" content="#3669A1" />
+  <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
   <meta name="description" content="Sign in to The Underground IT Toolkit to see your progress." />
   <link rel="icon" href="assets/icons/favicon.ico" sizes="32x32" />
   <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml" />
@@ -39,7 +40,7 @@
         <p class="form-message" role="alert" hidden></p>
         <button class="btn-signin" type="submit">Sign in</button>
       </form>
-      <p class="form-privacy">Accounts are saved in this browser only and are never sent to a server. See the <a href="privacy.html">privacy policy</a>.</p>
+      <p class="form-privacy">Your account is handled by Google Firebase and works on any device. See the <a href="privacy.html">privacy policy</a>.</p>
       <div class="form-footer">
         <p>Don't have an account?<br><a href="signup.html" class="signup-link">Sign up</a></p>
       </div>

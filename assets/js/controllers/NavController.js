@@ -7,8 +7,8 @@ export class NavController extends Controller {
 
   start() {
     if (!this.accounts.current()) return;
-    new NavView().showSignedIn(() => {
-      this.accounts.signOut();
+    new NavView().showSignedIn(async () => {
+      await this.accounts.signOut();
       window.location.href = 'home.html';
     });
   }

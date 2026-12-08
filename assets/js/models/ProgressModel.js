@@ -1,32 +1,79 @@
 import { Model } from '../core/Model.js';
 
 /**
- * Which lesson parts are done, stored per account (or "guest" when nobody is signed in).
- * Storage key "progress:<owner>": { [subjectId]: { [partNumber]: ISO date } }
+ * Which lesson parts are done.
+ *   Signed in: saved in Firestore at users/{uid} as { progress: { "201_1": ISO date, ... }, updatedAt }.
+ *              Kept in memory (this.remote) so reads stay synchronous; writes go to Firestore in order.
+ *   Guest:     saved in this browser (localStorage key "progress:guest") and moved into the account on sign in.
+ * In memory and for the views, progress is { [subjectId]: { [partNumber]: ISO date } }.
  */
 export class ProgressModel extends Model {
   /** @param {import('./AccountModel.js').AccountModel} accounts used to know whose progress to read */
   constructor(storage, accounts) {
     super(storage);
     this.accounts = accounts;
+    this.remote = {};
+    this.queue = Promise.resolve();
   }
 
-  owner() {
-    const user = this.accounts.current();
-    return user ? user.email : 'guest';
+  /** { "201_1": date } to { 201: { 1: date } } */
+  static nest(flat) {
+    const out = {};
+    Object.keys(flat || {}).forEach((key) => {
+      const [sid, part] = key.split('_');
+      (out[sid] = out[sid] || {})[part] = flat[key];
+    });
+    return out;
+  }
+
+  isRemote() {
+    return Boolean(this.accounts.current() && this.accounts.fb);
+  }
+
+  docRef() {
+    const { fb } = this.accounts;
+    return fb.fsM.doc(fb.db, 'users', this.accounts.current().uid);
+  }
+
+  /** Read the signed-in account's progress from Firestore into memory. Call once after accounts.ready(). */
+  async load() {
+    if (!this.isRemote()) return;
+    try {
+      const snap = await this.accounts.fb.fsM.getDoc(this.docRef());
+      this.remote = snap.exists() ? ProgressModel.nest(snap.data().progress) : {};
+    } catch (error) {
+      console.error('Could not load progress:', error);
+      this.remote = {};
+    }
+  }
+
+  /** Write changes ({ "201_1": date or deleteField() }) to Firestore, one write at a time, in order. */
+  write(changes) {
+    const { fsM } = this.accounts.fb;
+    const ref = this.docRef();
+    this.queue = this.queue
+      .then(() => fsM.setDoc(ref, { progress: changes, updatedAt: fsM.serverTimestamp() }, { merge: true }))
+      .catch((error) => console.error('Could not save progress:', error));
+    return this.queue;
   }
 
   all() {
-    return this.storage.get('progress:' + this.owner(), {});
+    return this.isRemote() ? this.remote : this.storage.get('progress:guest', {});
   }
 
   setDone(subjectId, part, done) {
+    const sid = String(subjectId);
     const all = this.all();
-    const key = String(subjectId);
-    all[key] = all[key] || {};
-    if (done) all[key][part] = new Date().toISOString();
-    else delete all[key][part];
-    this.storage.set('progress:' + this.owner(), all);
+    all[sid] = all[sid] || {};
+    const when = new Date().toISOString();
+    if (done) all[sid][part] = when;
+    else delete all[sid][part];
+
+    if (!this.isRemote()) {
+      this.storage.set('progress:guest', all);
+      return;
+    }
+    this.write({ [sid + '_' + part]: done ? when : this.accounts.fb.fsM.deleteField() });
   }
 
   /** Finished parts of one subject as { [partNumber]: ISO date }. */
@@ -36,7 +83,7 @@ export class ProgressModel extends Model {
 
   /**
    * Summary for one subject: done, total, percent, next unfinished part, and when it was last studied.
-   * Pass `all` when summarising many subjects so storage is read only once.
+   * Pass `all` when summarising many subjects so progress is read only once.
    */
   stats(subject, all = this.all()) {
     const mine = all[String(subject.id)] || {};
@@ -53,22 +100,37 @@ export class ProgressModel extends Model {
     return { done, total, percent: Math.round((done / total) * 100), next, last };
   }
 
-  /** Progress made before signing in moves into the account. */
-  adoptGuestProgress(email) {
-    const guest = this.storage.get('progress:guest', null);
-    if (!guest) return;
-    const mine = this.storage.get('progress:' + email, {});
-    Object.keys(guest).forEach((sid) => {
-      mine[sid] = mine[sid] || {};
-      Object.keys(guest[sid]).forEach((pid) => { mine[sid][pid] = mine[sid][pid] || guest[sid][pid]; });
+  /**
+   * After signing in: load the account's saved progress, then add anything done as a guest or in the old
+   * browser-only version of the site (keys "progress:guest" and "progress:<email>"). Existing dates win.
+   */
+  async adoptGuestProgress(email) {
+    await this.load();
+    const changes = {};
+    ['progress:guest', 'progress:' + email].forEach((key) => {
+      const local = this.storage.get(key, null);
+      if (!local) return;
+      Object.keys(local).forEach((sid) => Object.keys(local[sid]).forEach((part) => {
+        this.remote[sid] = this.remote[sid] || {};
+        if (!this.remote[sid][part]) {
+          this.remote[sid][part] = local[sid][part];
+          changes[sid + '_' + part] = local[sid][part];
+        }
+      }));
+      this.storage.remove(key);
     });
-    this.storage.set('progress:' + email, mine);
-    this.storage.remove('progress:guest');
+    if (Object.keys(changes).length) await this.write(changes);
   }
 
-  /** Delete all progress for whoever is signed in (or the guest). */
-  reset() {
-    this.storage.remove('progress:' + this.owner());
+  /** Delete all saved progress for whoever is signed in (or the guest). Resolves when it is gone. */
+  async erase() {
+    if (!this.isRemote()) {
+      this.storage.remove('progress:guest');
+      return;
+    }
+    this.remote = {};
+    await this.queue;
+    await this.accounts.fb.fsM.deleteDoc(this.docRef());
   }
 
   /** Link to a subject, jumping to the next unfinished part when the visitor has started it. */

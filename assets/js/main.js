@@ -1,7 +1,7 @@
 /*
  * Entry point for the static site (loaded with <script type="module" src="js/main.js">).
  *
- *   models/       data and rules: lessons, accounts, progress (saved in this browser)
+ *   models/       data and rules: lessons, accounts (Firebase Auth), progress (Firestore, or this browser for guests)
  *   views/        turn data into HTML and update the page
  *   controllers/  connect the two for one part of a page and handle clicks and forms
  *
@@ -22,6 +22,11 @@ const storage = new Storage();
 const accounts = new AccountModel(storage);
 const progress = new ProgressModel(storage, accounts);
 accounts.onSignIn = (email) => progress.adoptGuestProgress(email);
+
+// Restore any saved sign-in and the account's progress first, so every page can read them synchronously.
+// If Firebase is not set up or cannot load, this finishes quickly and the site runs in guest mode.
+await accounts.ready();
+await progress.load();
 
 const app = { catalog: new LessonCatalog(LESSONS), accounts, progress };
 

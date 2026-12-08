@@ -1,84 +1,102 @@
 import { Model } from '../core/Model.js';
-import { PasswordHasher } from './PasswordHasher.js';
+import { firebase } from '../core/Firebase.js';
 
 /**
- * Accounts stored in this browser only.
- * Storage keys: "users" { [email]: { name, email, salt, hash, created } } and "session" (signed-in email).
+ * Accounts with Firebase Authentication (email and password).
+ * Firebase stores and hashes the password; this model only keeps the signed-in user in memory.
+ * Call ready() once at startup, then current() is synchronous like before.
  */
 export class AccountModel extends Model {
   constructor(storage) {
     super(storage);
-    /** Called with the email whenever someone signs in or signs up. Set by the app. */
-    this.onSignIn = () => {};
+    /** Awaited with the email after every sign in or sign up. Set by the app. */
+    this.onSignIn = async () => {};
+    this.fb = null;
+    this.user = null;
   }
 
   static cleanEmail(value) { return String(value || '').trim().toLowerCase(); }
   static cleanName(value) { return String(value || '').trim().replace(/\s+/g, ' '); }
 
-  users() {
-    return this.storage.get('users', {});
+  /** Friendly text for Firebase error codes. Wrong email and wrong password look the same on purpose. */
+  static message(error) {
+    switch (error && error.code) {
+      case 'auth/email-already-in-use': return 'An account with this email already exists. Sign in instead.';
+      case 'auth/invalid-email': return 'Enter a valid email address, like ana@example.com.';
+      case 'auth/weak-password': return 'Use a stronger password of at least 8 characters.';
+      case 'auth/too-many-requests': return 'Too many attempts. Wait a few minutes and try again.';
+      case 'auth/network-request-failed': return 'Could not reach the server. Check your connection and try again.';
+      case 'auth/requires-recent-login': return 'For security, sign out, sign back in, and try again.';
+      case 'auth/invalid-credential':
+      case 'auth/wrong-password':
+      case 'auth/user-not-found':
+      case 'auth/invalid-login-credentials': return 'Email or password is incorrect.';
+      default: return 'Something went wrong. Please try again.';
+    }
+  }
+
+  static UNAVAILABLE = { ok: false, error: 'Accounts are not available right now. You can still use the lessons without signing in.' };
+
+  /** Wait for Firebase to load and restore any saved sign-in. Safe to call when Firebase is not set up. */
+  async ready() {
+    this.fb = await firebase();
+    if (!this.fb) return;
+    await this.fb.auth.authStateReady();
+    this.user = this.fb.auth.currentUser;
   }
 
   /** The signed-in account as { name, email }, or null. */
   current() {
-    const email = this.storage.get('session', null);
-    const all = this.users();
-    return email && all[email] ? { name: all[email].name, email } : null;
+    return this.user ? { name: this.user.displayName || this.user.email, email: this.user.email, uid: this.user.uid } : null;
   }
 
   async signUp(name, email, password) {
+    if (!this.fb) return AccountModel.UNAVAILABLE;
     name = AccountModel.cleanName(name);
     email = AccountModel.cleanEmail(email);
-    const all = this.users();
-    if (all[email]) {
-      return { ok: false, field: 'email', error: 'An account with this email already exists in this browser. Sign in instead.' };
+    try {
+      const { user } = await this.fb.authM.createUserWithEmailAndPassword(this.fb.auth, email, password);
+      await this.fb.authM.updateProfile(user, { displayName: name });
+      this.user = user;
+    } catch (error) {
+      return { ok: false, field: 'email', error: AccountModel.message(error) };
     }
-    const salt = PasswordHasher.newSalt();
-    const hash = await PasswordHasher.hash(password, salt);
-    all[email] = { name, email, salt, hash, iterations: PasswordHasher.ITERATIONS, created: new Date().toISOString() };
-    this.storage.set('users', all);
-    this.startSession(email);
+    await this.startSession(email);
     return { ok: true };
   }
 
   async signIn(email, password) {
+    if (!this.fb) return AccountModel.UNAVAILABLE;
     email = AccountModel.cleanEmail(email);
-    const account = this.users()[email];
-    if (!account) return { ok: false, error: 'Email or password is incorrect.' };
-    const rounds = account.iterations || PasswordHasher.LEGACY_ITERATIONS;
-    const hash = await PasswordHasher.hash(password, account.salt, rounds);
-    if (hash !== account.hash) return { ok: false, error: 'Email or password is incorrect.' };
-    if (rounds < PasswordHasher.ITERATIONS) await this.upgradeHash(email, password);
-    this.startSession(email);
+    try {
+      const { user } = await this.fb.authM.signInWithEmailAndPassword(this.fb.auth, email, password);
+      this.user = user;
+    } catch (error) {
+      return { ok: false, error: AccountModel.message(error) };
+    }
+    await this.startSession(email);
     return { ok: true };
   }
 
-  /** Re-hash an older account with the current number of rounds (new salt too). */
-  async upgradeHash(email, password) {
-    const salt = PasswordHasher.newSalt();
-    const hash = await PasswordHasher.hash(password, salt);
-    const all = this.users();
-    if (!all[email]) return;
-    Object.assign(all[email], { salt, hash, iterations: PasswordHasher.ITERATIONS });
-    this.storage.set('users', all);
+  /** Moving guest progress into the account must not make a successful sign in look failed. */
+  async startSession(email) {
+    try { await this.onSignIn(email); } catch (error) { console.error('Could not move guest progress:', error); }
   }
 
-  startSession(email) {
-    this.storage.set('session', email);
-    this.onSignIn(email);
+  async signOut() {
+    if (this.fb) await this.fb.authM.signOut(this.fb.auth);
+    this.user = null;
   }
 
-  signOut() {
-    this.storage.remove('session');
-  }
-
-  /** Remove the signed-in account from this browser and sign out. */
-  deleteCurrent() {
-    const user = this.current();
-    if (!user) return;
-    const all = this.users();
-    delete all[user.email];
-    this.storage.set('users', all);
-    this.signOut();
+  /** Delete the signed-in account from Firebase. Returns { ok, error }. */
+  async deleteCurrent() {
+    if (!this.user) return { ok: true };
+    try {
+      await this.fb.authM.deleteUser(this.user);
+      this.user = null;
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: AccountModel.message(error) };
+    }
   }
 }
